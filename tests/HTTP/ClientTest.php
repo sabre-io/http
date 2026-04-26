@@ -558,9 +558,10 @@ class ClientMock extends Client
         // If nothing modified $response, we're using the default behavior.
         if (is_null($response)) {
             return parent::doRequest($request);
-        } else {
-            return $response;
         }
+
+        /* @phpstan-ignore deadCode.unreachable */
+        return $response;
     }
 
     /**
@@ -578,9 +579,10 @@ class ClientMock extends Client
         // If nothing modified $return, we're using the default behavior.
         if (is_null($return)) {
             return parent::curlStuff($curlHandle);
-        } else {
-            return $return;
         }
+
+        /* @phpstan-ignore deadCode.unreachable */
+        return $return;
     }
 
     /**
@@ -598,8 +600,9 @@ class ClientMock extends Client
         // If nothing modified $return, we're using the default behavior.
         if (is_null($return)) {
             return parent::curlExec($curlHandle);
-        } else {
-            return $return;
         }
+
+        /* @phpstan-ignore deadCode.unreachable */
+        return $return;
     }
 }

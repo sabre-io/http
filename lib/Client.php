@@ -479,11 +479,7 @@ class Client extends EventEmitter
      */
     protected function parseCurlResponse(array $headerLines, string $body, $curlHandle): array
     {
-        list(
-            $curlInfo,
-            $curlErrNo,
-            $curlErrMsg,
-        ) = $this->curlStuff($curlHandle);
+        [$curlInfo, $curlErrNo, $curlErrMsg] = $this->curlStuff($curlHandle);
 
         if (0 !== $curlErrNo) {
             return [
@@ -536,11 +532,7 @@ class Client extends EventEmitter
      */
     protected function parseCurlResult(string $response, $curlHandle): array
     {
-        list(
-            $curlInfo,
-            $curlErrNo,
-            $curlErrMsg,
-        ) = $this->curlStuff($curlHandle);
+        [$curlInfo, $curlErrNo, $curlErrMsg] = $this->curlStuff($curlHandle);
 
         if (0 !== $curlErrNo) {
             return [

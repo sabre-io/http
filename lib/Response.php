@@ -151,10 +151,7 @@ class Response extends Message implements ResponseInterface
             $statusCode = $status;
             $statusText = self::$statusCodes[$status] ?? 'Unknown';
         } else {
-            list(
-                $statusCode,
-                $statusText,
-            ) = explode(' ', $status, 2);
+            [$statusCode, $statusText] = explode(' ', $status, 2);
         }
         $statusCode = (int) $statusCode;
         if ($statusCode < 100 || $statusCode > 999) {

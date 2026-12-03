@@ -29,14 +29,14 @@ Build status
 ------------
 ![Build Status](https://github.com/sabre-io/http/actions/workflows/ci.yml/badge.svg)
 
-| release | minimum PHP version |
-|---------|---------------------|
-| master  | PHP 8.2             |
-| 7.0     | PHP 7.4             |
-| 6.0     | PHP 7.4             |
-| 5.1     | PHP 7.1             |
-| 4.2     | PHP 5.4             |
-| 3.0     | PHP 5.4             |
+| release | branch | minimum PHP version |
+|---------|--------|---------------------|
+| 7.1     | master | PHP 8.2             |
+| 7.0     | 7.0    | PHP 7.4             |
+| 6.0     | 6.0    | PHP 7.4             |
+| 5.1     | 5.1    | PHP 7.1             |
+| 4.2     | 4.2    | PHP 5.4             |
+| 3.0     | 3.0    | PHP 5.4             |
 
 
 Installation

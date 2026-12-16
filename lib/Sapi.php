@@ -88,38 +88,87 @@ class Sapi
             $output = fopen('php://output', 'wb');
             if (is_resource($body) && 'stream' == get_resource_type($body)) {
                 // a workaround to make PHP more possible to use mmap based copy, see https://github.com/sabre-io/http/pull/119
-                $left = (int) $contentLength;
+                // Keep the remaining byte count exact: int where it fits, float
+                // only past PHP_INT_MAX (an (int) cast saturates there on
+                // 32-bit PHP). Chunk sizes below stay int.
+                $left = PHP_INT_SIZE < 8 && (float) $contentLength > (float) PHP_INT_MAX
+                    ? (float) $contentLength
+                    : (int) $contentLength;
                 // copy with 4MiB chunks
                 $chunk_size = 4 * 1024 * 1024;
                 stream_set_chunk_size($output, $chunk_size);
-                // If this is a partial response, flush the beginning bytes until the first position that is a multiple of the page size.
-                $contentRange = $response->getHeader('Content-Range');
-                // Matching "Content-Range: bytes 1234-5678/7890"
-                if (null !== $contentRange && preg_match('/^bytes\s([0-9]+)-([0-9]+)\//i', $contentRange, $matches)) {
-                    // 4kB should be the default page size on most architectures
-                    $pageSize = 4096;
-                    $offset = (int) $matches[1];
-                    $delta = ($offset % $pageSize) > 0 ? ($pageSize - $offset % $pageSize) : 0;
-                    if ($delta > 0) {
-                        $left -= stream_copy_to_stream($body, $output, min($delta, $left));
+                if (PHP_INT_SIZE >= 8) {
+                    // If this is a partial response, flush the beginning bytes until the first position that is a multiple of the page size.
+                    $contentRange = $response->getHeader('Content-Range');
+                    // Matching "Content-Range: bytes 1234-5678/7890"
+                    if (null !== $contentRange && preg_match('/^bytes\s([0-9]+)-([0-9]+)\//i', $contentRange, $matches)) {
+                        // 4kB should be the default page size on most architectures
+                        $pageSize = 4096;
+                        $offset = (int) $matches[1];
+                        $delta = ($offset % $pageSize) > 0 ? ($pageSize - $offset % $pageSize) : 0;
+                        if ($delta > 0) {
+                            $left -= stream_copy_to_stream($body, $output, min($delta, $left));
+                        }
                     }
-                }
-                while ($left > 0) {
-                    $copied = stream_copy_to_stream($body, $output, min($left, $chunk_size));
-                    // stream_copy_to_stream($src, $dest, $maxLength) must return the number of bytes copied or false in case of failure
-                    // But when the $maxLength is greater than the total number of bytes remaining in the stream,
-                    // It returns the negative number of bytes copied
-                    // So break the loop in such cases.
-                    if ($copied <= 0) {
-                        break;
+                    // On 64-bit PHP stream positions are 64-bit wide: the
+                    // mmap-friendly copy is safe at any length.
+                    while ($left > 0) {
+                        $copied = stream_copy_to_stream($body, $output, (int) min($left, $chunk_size));
+                        // stream_copy_to_stream($src, $dest, $maxLength) must return the number of bytes copied or false in case of failure
+                        // But when the $maxLength is greater than the total number of bytes remaining in the stream,
+                        // It returns the negative number of bytes copied
+                        // So break the loop in such cases.
+                        if ($copied <= 0) {
+                            break;
+                        }
+                        // Abort on client disconnect.
+                        // With ignore_user_abort(true), the script is not aborted on client disconnect.
+                        // To avoid reading the entire stream and dismissing the data afterward, check between the chunks if the client is still there.
+                        if (1 === ignore_user_abort() && 1 === connection_aborted()) {
+                            break;
+                        }
+                        $left -= $copied;
                     }
-                    // Abort on client disconnect.
-                    // With ignore_user_abort(true), the script is not aborted on client disconnect.
-                    // To avoid reading the entire stream and dismissing the data afterward, check between the chunks if the client is still there.
-                    if (1 === ignore_user_abort() && 1 === connection_aborted()) {
-                        break;
+                } else {
+                    // On 32-bit PHP stream_copy_to_stream takes int lengths and
+                    // its stream position bookkeeping wraps at the 32-bit
+                    // boundaries, so past 2 GiB it serves wrong bytes. Sequential
+                    // fread/fwrite was verified correct across both boundaries
+                    // against an unmodified PHP 8.4 i386 build. Handle short
+                    // reads and writes explicitly. The page-alignment flush is
+                    // skipped entirely: it exists only to enable the mmap fast
+                    // path above, and the served byte stream is identical
+                    // without it.
+                    while ($left > 0) {
+                        $want = (int) min($left, $chunk_size);
+                        $data = '';
+                        while (strlen($data) < $want) {
+                            $part = fread($body, $want - strlen($data));
+                            if (false === $part || '' === $part) {
+                                // EOF or a stream that stopped returning data:
+                                // same as the $copied <= 0 break above.
+                                $left = 0;
+                                break;
+                            }
+                            $data .= $part;
+                        }
+                        $len = strlen($data);
+                        $written = 0;
+                        while ($written < $len) {
+                            $wrote = fwrite($output, 0 === $written ? $data : substr($data, $written));
+                            if (false === $wrote || 0 === $wrote) {
+                                $left = 0;
+                                break;
+                            }
+                            $written += $wrote;
+                        }
+                        if ($left > 0) {
+                            $left -= $len;
+                            if (1 === ignore_user_abort() && 1 === connection_aborted()) {
+                                $left = 0;
+                            }
+                        }
                     }
-                    $left -= $copied;
                 }
             } else {
                 fwrite($output, $body, (int) $contentLength);

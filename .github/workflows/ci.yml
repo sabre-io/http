@@ -93,7 +93,7 @@ jobs:
             --security-opt seccomp=unconfined -v "$GITHUB_WORKSPACE":/app -w /app \
             i386/php:8.4-cli php -r 'echo "PHP Version: " . PHP_VERSION . "\nInt Size: " . (PHP_INT_SIZE * 8) . "-bit\n";'
 
-      - name: Install system dependencies, Composer & dependencies
+      - name: Install system dependencies, Composer & run tests
         run: |
           docker run --rm --platform linux/386 --dns 1.1.1.1 --dns 8.8.8.8 \
             --security-opt seccomp=unconfined -v "$GITHUB_WORKSPACE":/app -w /app \
@@ -111,13 +111,6 @@ jobs:
               pecl install xdebug && docker-php-ext-enable xdebug
               curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
               composer install --no-progress --prefer-dist --optimize-autoloader
-            '
-
-      - name: Test with phpunit
-        run: |
-          docker run --rm --platform linux/386 --dns 1.1.1.1 --dns 8.8.8.8 \
-            --security-opt seccomp=unconfined -v "$GITHUB_WORKSPACE":/app -w /app \
-            i386/php:8.4-cli bash -ec '
               php -S localhost:8000 -t tests/www 2>/dev/null &
               sleep 1
               XDEBUG_MODE=coverage vendor/bin/phpunit --configuration tests/phpunit.xml --coverage-clover clover.xml

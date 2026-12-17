@@ -75,3 +75,46 @@ jobs:
       - name: Code Coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         if: matrix.coverage != 'none'
+
+  unit-testing-32bit:
+    name: PHPUnit 32-bit (PHP 8.4)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # JS-based actions cannot run inside the 32-bit container (the runner's
+      # x64 node binary is not executable there), so the i386 PHP runs via
+      # docker run with the workspace mounted, while the Codecov upload step
+      # stays on the x64 host where it works like the other jobs.
+      - name: Verify 32-bit architecture
+        run: |
+          docker run --rm --platform linux/386 --dns 1.1.1.1 --dns 8.8.8.8 \
+            --security-opt seccomp=unconfined -v "$GITHUB_WORKSPACE":/app -w /app \
+            i386/php:8.4-cli php -r 'echo "PHP Version: " . PHP_VERSION . "\nInt Size: " . (PHP_INT_SIZE * 8) . "-bit\n";'
+
+      - name: Install system dependencies, Composer & run tests
+        run: |
+          docker run --rm --platform linux/386 --dns 1.1.1.1 --dns 8.8.8.8 \
+            --security-opt seccomp=unconfined -v "$GITHUB_WORKSPACE":/app -w /app \
+            i386/php:8.4-cli bash -ec '
+              chmod 644 /etc/resolv.conf || true
+              apt-get update && apt-get install -y --no-install-recommends \
+                git \
+                gnupg \
+                unzip \
+                libzip-dev \
+                libcurl4-openssl-dev \
+                libonig-dev \
+                $PHPIZE_DEPS
+              docker-php-ext-install zip curl mbstring
+              pecl install xdebug && docker-php-ext-enable xdebug
+              curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+              composer install --no-progress --prefer-dist --optimize-autoloader
+              php -S localhost:8000 -t tests/www 2>/dev/null &
+              sleep 1
+              XDEBUG_MODE=coverage vendor/bin/phpunit --configuration tests/phpunit.xml --coverage-clover clover.xml
+            '
+
+      - name: Code Coverage
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1

@@ -181,6 +181,68 @@ class SapiTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * On 32-bit PHP an (int) cast saturates at PHP_INT_MAX, so a stream
+     * response whose Content-Length exceeds 2 GiB was cut off at
+     * 2147483647 bytes. The copy loop must keep the remaining byte count
+     * exact and serve every byte of the stream.
+     *
+     * The stream body is a sparse file, so no more than a few kilobytes are
+     * actually written to disk, and the response is discarded through an
+     * output buffering callback that counts the served bytes. The last
+     * offset of the file carries a marker byte: if the stream position
+     * wraps, wrong bytes arrive instead of it.
+     */
+    public function testSendStreamWithContentLengthBeyondTwoGiB(): void
+    {
+        if (PHP_INT_SIZE >= 8) {
+            self::markTestSkipped('Only 32-bit PHP saturates (int) casts at PHP_INT_MAX');
+        }
+
+        $contentLength = 2147483648; // exactly 2 GiB, just past the 32-bit int boundary
+        $path = tempnam(sys_get_temp_dir(), 'sabre-http-2gib-');
+        self::assertNotFalse($path, 'tempnam() must succeed');
+        $body = fopen($path, 'w+b');
+        self::assertIsResource($body, 'fixture stream must open');
+        try {
+            self::assertNotSame(-1, fseek($body, (int) ((float) $contentLength - 1)), 'fseek just past 2 GiB must succeed on a 32-bit build');
+            self::assertSame(1, fwrite($body, 'X'), 'the end marker must be written');
+            self::assertTrue(rewind($body), 'rewinding the fixture must succeed');
+
+            $response = new Response(200, ['Content-Length' => (string) $contentLength]);
+            $response->setBody($body);
+
+            $served = 0;
+            $lastByte = '';
+            ob_start(function (string $chunk) use (&$served, &$lastByte): string {
+                // The final ob_end_clean() call delivers an empty block;
+                // only non-empty blocks carry served bytes.
+                if ('' !== $chunk) {
+                    $served += strlen($chunk);
+                    $lastByte = substr($chunk, -1);
+                }
+
+                return '';
+            }, 1);
+
+            try {
+                Sapi::sendResponse($response);
+            } finally {
+                if (ob_get_level() > 0) {
+                    ob_end_clean();
+                }
+            }
+
+            self::assertSame((float) $contentLength, (float) $served);
+            self::assertSame('X', $lastByte, 'The last served byte must come from the end of the stream');
+        } finally {
+            if (is_resource($body)) {
+                fclose($body);
+            }
+            @unlink($path);
+        }
+    }
+
+    /**
      * @runInSeparateProcess
      */
     #[Depends('testSend')]

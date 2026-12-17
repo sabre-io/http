@@ -189,6 +189,8 @@ class SapiTest extends \PHPUnit\Framework\TestCase
      * output buffering callback that counts the served bytes. The last
      * offset of the file carries a marker byte: if the stream position
      * wraps, wrong bytes arrive instead of it.
+     *
+     * @runInSeparateProcess
      */
     public function testSendStreamWithContentLengthBeyondTwoGiB(): void
     {

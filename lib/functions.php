@@ -313,7 +313,7 @@ function parseMimeType(string $str): array
 {
     $parameters = [];
     // If no q= parameter appears, then quality = 1.
-    $quality = 1;
+    $quality = 1.0;
 
     $parts = explode(';', $str);
 

@@ -136,6 +136,26 @@ class NegotiateTest extends \PHPUnit\Framework\TestCase
                 ['application/xml', 'application/json', 'image/png'],
                 'application/xml',
             ],
+            [ // explicit q=1.0 on a wildcard must not beat a more specific range without q
+                '*/*;q=1.0, text/html',
+                ['application/json', 'text/html'],
+                'text/html',
+            ],
+            [ // explicit q=1 on a wildcard must not beat a more specific range without q
+                '*/*;q=1, text/html',
+                ['application/json', 'text/html'],
+                'text/html',
+            ],
+            [ // explicit q=1.0 and no q are the same quality, so the first available option wins
+                'text/plain;q=1.0, text/html',
+                ['text/html', 'text/plain'],
+                'text/html',
+            ],
+            [ // same as above with the explicit q=1.0 second
+                'text/plain, text/html;q=1.0',
+                ['text/html', 'text/plain'],
+                'text/html',
+            ],
         ];
     }
 }

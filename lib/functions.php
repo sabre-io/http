@@ -318,8 +318,12 @@ function getHeaderValues($values, $values2 = null): array
 function parseMimeType(string $str): array
 {
     $parameters = [];
-    // If no q= parameter appears, then quality = 1.
-    $quality = 1;
+    /*
+     * If no q= parameter appears, then quality = 1.0.
+     * As per RFC9110, quality is a real number from 0.0 to 1.0.
+     * So represent it as a float.
+     */
+    $quality = 1.0;
 
     $parts = explode(';', $str);
 

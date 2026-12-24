@@ -156,6 +156,36 @@ class NegotiateTest extends \PHPUnit\Framework\TestCase
                 ['text/html', 'text/plain'],
                 'text/html',
             ],
+            [ // the most specific range determines the quality, not the wildcard
+                'text/plain;q=0.2, */*;q=0.8',
+                ['text/plain', 'text/html'],
+                'text/html',
+            ],
+            [ // same as above with a subtype wildcard first
+                'text/*, text/plain;q=0.9',
+                ['text/plain', 'text/html'],
+                'text/html',
+            ],
+            [ // q=0 excludes a type that the wildcard would accept
+                'text/plain;q=0, */*',
+                ['text/plain', 'text/html'],
+                'text/html',
+            ],
+            [ // q=0 for the only available option
+                '*/*, text/plain;q=0',
+                ['text/plain'],
+                null,
+            ],
+            [ // empty list elements are ignored
+                'text/html, , text/plain;q=0.5,',
+                ['text/plain', 'text/html'],
+                'text/html',
+            ],
+            [ // broken values are ignored
+                'foo, text/plain',
+                ['text/html', 'text/plain'],
+                'text/plain',
+            ],
         ];
     }
 }

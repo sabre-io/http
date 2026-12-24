@@ -108,10 +108,14 @@ function negotiateContentType(?string $acceptHeaderValue, array $availableOption
         return reset($availableOptions);
     }
 
-    $proposals = array_map(
-        \Sabre\HTTP\parseMimeType(...),
-        explode(',', $acceptHeaderValue)
-    );
+    $proposals = [];
+    foreach (explode(',', $acceptHeaderValue) as $value) {
+        try {
+            $proposals[] = parseMimeType($value);
+        } catch (\InvalidArgumentException) {
+            // Ignoring empty and broken values.
+        }
+    }
 
     // Ensuring array keys are reset.
     $availableOptions = array_values($availableOptions);
@@ -121,23 +125,17 @@ function negotiateContentType(?string $acceptHeaderValue, array $availableOption
         $availableOptions
     );
 
-    $lastQuality = 0;
+    $lastQuality = 0.0;
     $lastSpecificity = 0;
-    $lastOptionIndex = 0;
     $lastChoice = null;
 
-    foreach ($proposals as $proposal) {
-        // Ignoring broken values.
-        if (null === $proposal) {
-            continue;
-        }
+    foreach ($options as $optionIndex => $option) {
+        // More than one proposal can match the option. As per RFC9110, the
+        // most specific one determines the quality of the option.
+        $quality = 0.0;
+        $specificity = -1;
 
-        // If the quality is lower we don't have to bother comparing.
-        if ($proposal['quality'] < $lastQuality) {
-            continue;
-        }
-
-        foreach ($options as $optionIndex => $option) {
+        foreach ($proposals as $proposal) {
             if ('*' !== $proposal['type'] && $proposal['type'] !== $option['type']) {
                 // no match on type.
                 continue;
@@ -161,22 +159,28 @@ function negotiateContentType(?string $acceptHeaderValue, array $availableOption
             // If we got here, we have a match on parameters, type and
             // subtype. We need to calculate a score for how specific the
             // match was.
-            $specificity =
+            $proposalSpecificity =
                 ('*' !== $proposal['type'] ? 20 : 0) +
                 ('*' !== $proposal['subType'] ? 10 : 0) +
                 count($option['parameters']);
 
-            // Does this entry win?
             if (
-                ($proposal['quality'] > $lastQuality)
-                || ($proposal['quality'] === $lastQuality && $specificity > $lastSpecificity)
-                || ($proposal['quality'] === $lastQuality && $specificity === $lastSpecificity && $optionIndex < $lastOptionIndex)
+                $proposalSpecificity > $specificity
+                || ($proposalSpecificity === $specificity && $proposal['quality'] > $quality)
             ) {
-                $lastQuality = $proposal['quality'];
-                $lastSpecificity = $specificity;
-                $lastOptionIndex = $optionIndex;
-                $lastChoice = $availableOptions[$optionIndex];
+                $quality = $proposal['quality'];
+                $specificity = $proposalSpecificity;
             }
+        }
+
+        // Does this entry win? A quality of 0 means "not acceptable".
+        if (
+            $quality > $lastQuality
+            || ($quality > 0 && $quality === $lastQuality && $specificity > $lastSpecificity)
+        ) {
+            $lastQuality = $quality;
+            $lastSpecificity = $specificity;
+            $lastChoice = $availableOptions[$optionIndex];
         }
     }
 

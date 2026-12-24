@@ -57,7 +57,7 @@ This library came to existence in 2009, as a part of the [`sabre/dav`][2]
 project, which uses it heavily.
 
 It got split off into a separate library to make it easier to manage
-releases and hopefully giving it use outside of the scope of just `sabre/dav`.
+releases and hopefully giving it use outside the scope of just `sabre/dav`.
 
 Although completely independently developed, this library has a LOT of
 overlap with [Symfony's `HttpFoundation`][3].

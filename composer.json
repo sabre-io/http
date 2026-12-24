@@ -9,7 +9,7 @@
         "ext-mbstring" : "*",
         "ext-ctype"    : "*",
         "ext-curl"     : "*",
-        "sabre/event"  : ">=4.0 <6.0",
+        "sabre/event"  : "^4.0 || ^5.1 || ^6.0",
         "sabre/uri"    : "^2.0"
     },
     "require-dev" : {

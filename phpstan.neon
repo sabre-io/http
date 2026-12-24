@@ -14,7 +14,3 @@ parameters:
     message: "#^Left side of || is always false.$#"
     count: 2
     path: lib/Client.php
-  -
-    message: "#^Strict comparison using === between null and array<string, mixed> will always evaluate to false.$#"
-    count: 1
-    path: lib/functions.php

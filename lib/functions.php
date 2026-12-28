@@ -112,7 +112,7 @@ function negotiateContentType($acceptHeaderValue, array $availableOptions)
     foreach (explode(',', $acceptHeaderValue) as $value) {
         try {
             $proposals[] = parseMimeType($value);
-        } catch (\InvalidArgumentException) {
+        } catch (\InvalidArgumentException $e) {
             // Ignoring empty and broken values.
         }
     }

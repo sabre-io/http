@@ -1,6 +1,15 @@
 ChangeLog
 =========
 
+7.0.7 (2026-12-30)
+------------------
+
+* #306 Fix truncation and corruption of stream responses over 2 GiB on 32-bit PHP (@ToteMeiSter)
+* #308 chore (ci): add CI for PHP 8.6 (@phil-davis)
+* #314 test: check that stream is a resource in testSendConnectionAborted (@phil-davis)
+* #333 fix: treat a missing q parameter as 1.0 in parseMimeType (@shaurya703)
+* #336 fix: let the most specific range of an Accept header determine the quality (@tathankochi)
+
 7.0.6 (2026-04-27)
 ------------------
 
@@ -40,6 +49,16 @@ ChangeLog
 ------------------
 * #198 Allow sabre/uri major version 3 ( @phil-davis )
 
+6.0.6 (2026-12-30)
+------------------
+
+* #315 chore (ci): add CI for PHP 8.6 (@phil-davis)
+* #318 test: check that stream is a resource in testSendConnectionAborted (@phil-davis)
+* #319 Fix truncation and corruption of stream responses over 2 GiB on 32-bit PHP (@ToteMeiSter)
+* #327 Allow sabre/uri major version 3 (@phil-davis)
+* #334 fix: treat a missing q parameter as 1.0 in parseMimeType (@shaurya703)
+* #337 fix: let the most specific range of an Accept header determine the quality (@tathankochi)
+
 6.0.5 (2026-04-27)
 ------------------
 
@@ -76,6 +95,20 @@ ChangeLog
 * #176 Test enhancement (from original PR #98) (@peter279k)
 * #192 Set min PHP to 7.4 and add type declarations (@phil-davis)
 * #194 Adjust type declarations a little bit (@phil-davis)
+
+5.1.14 (2026-12-30)
+-------------------
+
+* #268 chore (ci): add CI for PHP 8.5 on 5.1 branch (@phil-davis)
+* #320 test: adjust code style (@phil-davis)
+* #321 fix(http/client): prefer CURLOPT_PROTOCOLS_STR over deprecated bitmask constants (@ralflang)
+* #322 chore(ci): add PHP 8.6 (@phil-davis)
+* #324 test: check that stream is a resource in testSendConnectionAborted (@phil-davis)
+* #304 fix: 5.1 throw on invalid mime type (@SebastianKrupinski)
+* #325 Fix truncation and corruption of stream responses over 2 GiB on 32-bit PHP (@ToteMeiSter)
+* #331 chore: allow sabre/event major version 6 (@phil-davis)
+* #335 fix: treat a missing q parameter as 1.0 in parseMimeType (@shaurya703)
+* #338 fix: let the most specific range of an Accept header determine the quality (@tathankochi)
 
 5.1.13 (2025-09-09)
 ------------------

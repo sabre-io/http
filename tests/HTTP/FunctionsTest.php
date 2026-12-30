@@ -126,6 +126,19 @@ class FunctionsTest extends \PHPUnit\Framework\TestCase
                 'lenient',
                 ['handling' => 'lenient'],
             ],
+            // Only the first instance of a preference counts
+            [
+                'return=minimal, return=representation',
+                ['return' => 'minimal'],
+            ],
+            [
+                ['wait=10', 'foo, Wait=100'],
+                ['wait' => 10, 'foo' => true],
+            ],
+            [
+                'return-minimal, return=representation',
+                ['return' => 'minimal'],
+            ],
             // Invalid token
             [
                 ['foo=%bar%'],

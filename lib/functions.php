@@ -208,6 +208,9 @@ function negotiateContentType($acceptHeaderValue, array $availableOptions)
  * it will automatically map them to the new values, as the older values
  * are still pretty common.
  *
+ * If a preference is specified more than once, only the first instance is
+ * used, as required by RFC7240.
+ *
  * Parameters are currently discarded. There's no known prefer value that
  * uses them.
  *
@@ -241,31 +244,17 @@ REGEX;
         }
 
         // Mapping old values to their new counterparts
-        switch ($matches['name']) {
-            case 'return-asynch':
-                $output['respond-async'] = true;
-                break;
-            case 'return-representation':
-                $output['return'] = 'representation';
-                break;
-            case 'return-minimal':
-                $output['return'] = 'minimal';
-                break;
-            case 'strict':
-                $output['handling'] = 'strict';
-                break;
-            case 'lenient':
-                $output['handling'] = 'lenient';
-                break;
-            default:
-                if (isset($matches['value'])) {
-                    $value = trim($matches['value'], '"');
-                } else {
-                    $value = true;
-                }
-                $output[strtolower($matches['name'])] = empty($value) ? true : $value;
-                break;
-        }
+        [$name, $preference] = match ($matches['name']) {
+            'return-asynch' => ['respond-async', true],
+            'return-representation' => ['return', 'representation'],
+            'return-minimal' => ['return', 'minimal'],
+            'strict' => ['handling', 'strict'],
+            'lenient' => ['handling', 'lenient'],
+            default => [strtolower($matches['name']), trim($matches['value'] ?? '', '"')],
+        };
+
+        // Only the first instance of a preference counts.
+        $output[$name] ??= ('' === $preference) ? true : $preference;
     }
 
     return $output;

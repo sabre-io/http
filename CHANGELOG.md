@@ -1,6 +1,20 @@
 ChangeLog
 =========
 
+5.1.14 (2026-12-30)
+-------------------
+
+* #268 chore (ci): add CI for PHP 8.5 on 5.1 branch (@phil-davis)
+* #320 test: adjust code style (@phil-davis)
+* #321 fix(http/client): prefer CURLOPT_PROTOCOLS_STR over deprecated bitmask constants (@ralflang)
+* #322 chore(ci): add PHP 8.6 (@phil-davis)
+* #324 test: check that stream is a resource in testSendConnectionAborted (@phil-davis)
+* #304 fix: 5.1 throw on invalid mime type (@SebastianKrupinski)
+* #325 Fix truncation and corruption of stream responses over 2 GiB on 32-bit PHP (@ToteMeiSter)
+* #331 chore: allow sabre/event major version 6 (@phil-davis)
+* #335 fix: treat a missing q parameter as 1.0 in parseMimeType (@shaurya703)
+* #338 fix: let the most specific range of an Accept header determine the quality (@tathankochi)
+
 5.1.13 (2025-09-09)
 ------------------
 

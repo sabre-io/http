@@ -208,6 +208,9 @@ function negotiateContentType(?string $acceptHeaderValue, array $availableOption
  * it will automatically map them to the new values, as the older values
  * are still pretty common.
  *
+ * If a preference is specified more than once, only the first instance is
+ * used, as required by RFC7240.
+ *
  * Parameters are currently discarded. There's no known prefer value that
  * uses them.
  *
@@ -245,29 +248,33 @@ REGEX;
         // Mapping old values to their new counterparts
         switch ($matches['name']) {
             case 'return-asynch':
-                $output['respond-async'] = true;
+                $name = 'respond-async';
+                $preference = true;
                 break;
             case 'return-representation':
-                $output['return'] = 'representation';
+                $name = 'return';
+                $preference = 'representation';
                 break;
             case 'return-minimal':
-                $output['return'] = 'minimal';
+                $name = 'return';
+                $preference = 'minimal';
                 break;
             case 'strict':
-                $output['handling'] = 'strict';
+                $name = 'handling';
+                $preference = 'strict';
                 break;
             case 'lenient':
-                $output['handling'] = 'lenient';
+                $name = 'handling';
+                $preference = 'lenient';
                 break;
             default:
-                if (isset($matches['value'])) {
-                    $value = trim($matches['value'], '"');
-                } else {
-                    $value = true;
-                }
-                $output[strtolower($matches['name'])] = empty($value) ? true : $value;
+                $name = strtolower($matches['name']);
+                $preference = trim($matches['value'] ?? '', '"');
                 break;
         }
+
+        // Only the first instance of a preference counts.
+        $output[$name] ??= ('' === $preference) ? true : $preference;
     }
 
     return $output;

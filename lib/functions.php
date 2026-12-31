@@ -272,7 +272,7 @@ REGEX;
         }
 
         // Only the first instance of a preference counts.
-        $output[$name] ??= ('' === $preference) ? true : $preference;
+        $output[$name] = $output[$name] ?? (('' === $preference) ? true : $preference);
     }
 
     return $output;

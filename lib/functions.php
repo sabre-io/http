@@ -244,14 +244,32 @@ REGEX;
         }
 
         // Mapping old values to their new counterparts
-        [$name, $preference] = match ($matches['name']) {
-            'return-asynch' => ['respond-async', true],
-            'return-representation' => ['return', 'representation'],
-            'return-minimal' => ['return', 'minimal'],
-            'strict' => ['handling', 'strict'],
-            'lenient' => ['handling', 'lenient'],
-            default => [strtolower($matches['name']), trim($matches['value'] ?? '', '"')],
-        };
+        switch ($matches['name']) {
+            case 'return-asynch':
+                $name = 'respond-async';
+                $preference = true;
+                break;
+            case 'return-representation':
+                $name = 'return';
+                $preference = 'representation';
+                break;
+            case 'return-minimal':
+                $name = 'return';
+                $preference = 'minimal';
+                break;
+            case 'strict':
+                $name = 'handling';
+                $preference = 'strict';
+                break;
+            case 'lenient':
+                $name = 'handling';
+                $preference = 'lenient';
+                break;
+            default:
+                $name = strtolower($matches['name']);
+                $preference = trim($matches['value'] ?? '', '"');
+                break;
+        }
 
         // Only the first instance of a preference counts.
         $output[$name] ??= ('' === $preference) ? true : $preference;

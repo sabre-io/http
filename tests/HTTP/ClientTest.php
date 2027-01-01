@@ -232,6 +232,25 @@ class ClientTest extends \PHPUnit\Framework\TestCase
         self::assertSame($expectedResponse, $afterRequestResponse);
     }
 
+    #[DataProvider('redirectStatusData')]
+    public function testSendRedirectWithLocation(int $status): void
+    {
+        $client = new ClientMock();
+        $request = new Request('GET', 'http://example.org/');
+
+        $urls = [];
+        $client->on('doRequest', function ($request, &$response) use ($status, &$urls): void {
+            $urls[] = $request->getUrl();
+            $response = 1 === count($urls) ? new Response($status, ['Location' => '/new']) : new Response(200);
+        });
+
+        $response = $client->send($request);
+
+        self::assertCount(2, $urls);
+        self::assertSame('http://example.org/new', $urls[1]);
+        self::assertEquals(200, $response->getStatus());
+    }
+
     /**
      * @return array<int, array{int}>
      */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sabre\HTTP;
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class ClientTest extends \PHPUnit\Framework\TestCase
 {
     /**
@@ -201,7 +203,52 @@ class ClientTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(200, $response->getStatus());
     }
 
-    protected function getAbsoluteUrl($path)
+    #[DataProvider('redirectStatusData')]
+    public function testSendRedirectWithoutLocation(int $status): void
+    {
+        $client = new ClientMock();
+        $request = new Request('GET', 'http://example.org/');
+
+        $expectedResponse = new Response($status);
+        $requestCount = 0;
+        $client->on('doRequest', function ($request, &$response) use ($expectedResponse, &$requestCount): void {
+            ++$requestCount;
+            $response = $expectedResponse;
+        });
+
+        $afterRequestCount = 0;
+        $afterRequestResponse = null;
+        $client->on('afterRequest', function ($request, $response) use (&$afterRequestCount, &$afterRequestResponse): void {
+            ++$afterRequestCount;
+            $afterRequestResponse = $response;
+        });
+
+        $response = $client->send($request);
+
+        self::assertEquals(1, $requestCount);
+        self::assertSame($expectedResponse, $response);
+        self::assertEquals($status, $response->getStatus());
+        self::assertEquals(1, $afterRequestCount);
+        self::assertSame($expectedResponse, $afterRequestResponse);
+    }
+
+    /**
+     * @return array<int, array{int}>
+     */
+    public static function redirectStatusData(): array
+    {
+        return [
+            [301],
+            [302],
+            [307],
+            [308],
+        ];
+    }
+
+    /**
+     * @return false|string
+     */
+    protected function getAbsoluteUrl(string $path)
     {
         $baseUrl = getenv('BASEURL');
         if ($baseUrl) {

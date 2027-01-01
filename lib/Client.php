@@ -122,7 +122,11 @@ class Client extends EventEmitter
                 // open_basedir.
                 //
                 // https://github.com/fruux/sabre-http/issues/12
-                if ($redirects < $this->maxRedirects && in_array($code, [301, 302, 307, 308], true)) {
+                //
+                // A response without a Location header can't be followed, so it
+                // is returned as is.
+                $location = $response->getHeader('Location');
+                if (null !== $location && $redirects < $this->maxRedirects && in_array($code, [301, 302, 307, 308], true)) {
                     $oldLocation = $request->getUrl();
 
                     // Creating a new instance of the request object.
@@ -131,7 +135,7 @@ class Client extends EventEmitter
                     // Setting the new location
                     $request->setUrl(Uri\resolve(
                         $oldLocation,
-                        $response->getHeader('Location')
+                        $location
                     ));
 
                     $doRedirect = true;

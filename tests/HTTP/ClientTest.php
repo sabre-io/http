@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Sabre\HTTP;
 
-use PHPUnit\Framework\Attributes\DataProvider;
-
 class ClientTest extends \PHPUnit\Framework\TestCase
 {
     /**
@@ -203,7 +201,9 @@ class ClientTest extends \PHPUnit\Framework\TestCase
         self::assertEquals(200, $response->getStatus());
     }
 
-    #[DataProvider('redirectStatusData')]
+    /**
+     * @dataProvider redirectStatusData
+     */
     public function testSendRedirectWithoutLocation(int $status): void
     {
         $client = new ClientMock();
@@ -232,7 +232,9 @@ class ClientTest extends \PHPUnit\Framework\TestCase
         self::assertSame($expectedResponse, $afterRequestResponse);
     }
 
-    #[DataProvider('redirectStatusData')]
+    /**
+     * @dataProvider redirectStatusData
+     */
     public function testSendRedirectWithLocation(int $status): void
     {
         $client = new ClientMock();

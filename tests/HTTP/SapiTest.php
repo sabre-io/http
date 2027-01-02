@@ -384,8 +384,10 @@ class SapiTest extends \PHPUnit\Framework\TestCase
 
         sleep(5);
 
-        $bytes_read = file_get_contents(sys_get_temp_dir().'/dummy_stream_read_counter');
-        $this->assertEquals($chunk_size * 2, $bytes_read);
-        $this->assertGreaterThanOrEqual($fetch_size, $bytes_read);
+        $bytes_read = (int) file_get_contents(sys_get_temp_dir().'/dummy_stream_read_counter');
+        // The exact number of chunks depends on how much the socket buffers take before the client disconnects.
+        self::assertSame(0, $bytes_read % $chunk_size);
+        self::assertGreaterThanOrEqual($fetch_size, $bytes_read);
+        self::assertLessThan(25 * 1024 * 1024, $bytes_read);
     }
 }

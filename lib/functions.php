@@ -121,7 +121,7 @@ function negotiateContentType(?string $acceptHeaderValue, array $availableOption
     $availableOptions = array_values($availableOptions);
 
     $options = array_map(
-        \Sabre\HTTP\parseMimeType(...),
+        parseMimeType(...),
         $availableOptions
     );
 
